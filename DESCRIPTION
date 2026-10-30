@@ -2,7 +2,7 @@ Package: geoecu
 Type: Package
 Title: Maps of the Provinces, Cantons and Parishes of Ecuador (Mapas de
         Provincias, Cantones y Parroquias del Ecuador)
-Version: 0.4.0
+Version: 0.4.1
 Authors@R: 
     person("Ronald Fabricio", "Salas Guerrero",
            email = "fabriciosalasguerrero@gmail.com",
@@ -27,16 +27,16 @@ URL: https://f-slg.github.io/geoecu/, https://github.com/f-slg/geoecu
 BugReports: https://github.com/f-slg/geoecu/issues
 Depends: R (>= 4.1.0)
 Imports: sf, stats, tools, utils
-Suggests: curl, ggplot2, testthat (>= 3.0.0)
+Suggests: curl, ggplot2, patchwork, scales, testthat (>= 3.0.0)
 Config/testthat/edition: 3
-Config/Needs/website: rmarkdown, knitr
+Config/Needs/website: rmarkdown, knitr, patchwork, scales
 Encoding: UTF-8
 Language: es
 LazyData: true
 Config/roxygen2/version: 8.1.1
 NeedsCompilation: no
-Packaged: 2026-10-22 18:10:42 UTC; fabriciosalas
+Packaged: 2026-10-29 22:05:26 UTC; fabriciosalas
 Author: Ronald Fabricio Salas Guerrero [aut, cre, cph]
 Maintainer: Ronald Fabricio Salas Guerrero <fabriciosalasguerrero@gmail.com>
 Repository: CRAN
-Date/Publication: 2026-10-22 23:00:02 UTC
+Date/Publication: 2026-10-30 00:40:02 UTC
