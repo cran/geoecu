@@ -1,7 +1,11 @@
 # geoecu <img src="man/figures/logo.png" align="right" height="139" alt="logo de geoecu" />
 
+**Español** · [English](https://github.com/f-slg/geoecu/blob/main/README.en.md)
+
 <!-- badges: start -->
 [![CRAN](https://www.r-pkg.org/badges/version/geoecu)](https://cran.r-project.org/package=geoecu)
+[![DOI](https://img.shields.io/badge/DOI-10.32614%2FCRAN.package.geoecu-0F2233.svg)](https://doi.org/10.32614/CRAN.package.geoecu)
+[![Descargas de CRAN](https://cranlogs.r-pkg.org/badges/grand-total/geoecu)](https://cran.r-project.org/package=geoecu)
 [![R-CMD-check](https://github.com/f-slg/geoecu/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/f-slg/geoecu/actions/workflows/R-CMD-check.yaml)
 [![Sitio web](https://img.shields.io/badge/documentaci%C3%B3n-f--slg.github.io%2Fgeoecu-0F2233.svg)](https://f-slg.github.io/geoecu/)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](https://github.com/f-slg/geoecu/blob/main/LICENSE.md)
@@ -18,6 +22,7 @@ publicados por el CONALI (Ministerio de Gobierno).
 > **Nota:** geoecu es un paquete independiente, desarrollado a título
 > personal. No es un producto oficial de ninguna institución, ni del CONALI
 > ni del Ministerio de Gobierno.
+
 ## Instalación
 
 Ejecuta este bloque en la **consola de R o RStudio**, no en la terminal de Ubuntu. Los paquetes de visualización son opcionales para leer capas, pero necesarios para reproducir las figuras de esta página.
@@ -35,7 +40,7 @@ install.packages("remotes")
 remotes::install_github("f-slg/geoecu")
 ```
 
-En la primera lectura, las geometrías se descargan desde el [release de datos](https://github.com/f-slg/geoecu/releases/tag/datos-v0.2.0), se verifican y se conservan en caché para futuras sesiones.
+En la primera lectura, las geometrías se descargan desde el [release de datos](https://github.com/f-slg/geoecu/releases/tag/datos-v0.3.0), se verifican y se conservan en caché para futuras sesiones.
 
 <details>
 <summary><strong>Ubuntu / Debian: requisitos de sf</strong></summary>
@@ -114,7 +119,8 @@ Cada capa es un objeto `sf` con códigos DPA y el área `area_km2`:
 | `read_parroquias()` | `dpa_parroq`, `parroquia`, `tipo`, `dpa_canton`, `canton`, `area_km2` |
 
 La columna `area_km2` es la superficie en km², calculada sobre el elipsoide
-WGS84 con la resolución alta.
+WGS84 con la resolución alta. Úsala en lugar de `sf::st_area()` sobre la capa
+en WGS84, que calcula sobre una esfera y da superficies un 0,45 % mayores.
 
 ### Unir una tabla propia con códigos DPA
 
@@ -146,6 +152,8 @@ ggplot(mapa_demo) +
 
 Los cantones sin datos quedan con `NA`. Antes de generar mapas epidemiológicos, agrega los eventos al mismo nivel territorial y verifica la correspondencia de códigos.
 
+Si tu tabla tiene columnas con el mismo nombre que la capa (por ejemplo, `tipo`, `canton` o `provincia`), desde la versión 0.4.2 se conservan con el sufijo `_datos` y se avisa con una advertencia. En la versión 0.4.1 y anteriores esas columnas se descartaban sin aviso: si usas una de ellas, renómbralas antes de unir.
+
 ### Catálogo DPA, búsqueda y limpieza
 
 ```r
@@ -156,6 +164,8 @@ formatear_codigo(c(701, 1101), "canton")
 normalizar_nombre("Cañar ")
 ```
 
+`formatear_codigo()` recupera los ceros a la izquierda y devuelve `NA`, con una advertencia, cuando un valor no puede ser un código del nivel indicado (por ejemplo, `"01"` como cantón).
+
 ### Códigos de versiones anteriores
 
 En la versión 0.4.0 las parroquias urbanas forman parte de su **cabecera cantonal**. Para actualizar códigos de versiones anteriores y revisar las equivalencias:
@@ -164,6 +174,8 @@ En la versión 0.4.0 las parroquias urbanas forman parte de su **cabecera canton
 actualizar_codigo(c("010101", "080253"))
 subset(dpa_equivalencias, cambio == "código distinto")
 ```
+
+`actualizar_codigo()` avisa cuando una parroquia anterior quedó repartida entre varias actuales y cuando conserva un código vigente cuyo territorio cambió mucho (por ejemplo, `170250`, Cayambe, de la que se separó Juan Montalvo). Después de convertir, agrega tus datos por el código nuevo.
 
 ### Datos sin conexión
 
@@ -175,6 +187,8 @@ geoecu_datos_disponibles()
 # Si tienes GeoPackages propios, indica una carpeta que exista:
 # geoecu_usar_carpeta("~/datos/geoecu")
 ```
+
+La huella de cada archivo se comprueba al descargarlo y la primera vez que se usa en cada sesión: si quedó incompleto, se descarga de nuevo. `geoecu_limpiar_cache()` borra las capas descargadas.
 
 ## Galería de mapas y código reproducible
 
@@ -528,7 +542,7 @@ Combina `area_km2` de geoecu con la **población 2026 del INEC**, disponible en 
 <summary><strong>Ver y copiar el código R exacto de esta figura</strong></summary>
 
 ```r
-# install.packages("remotes"); remotes::install_github("f-slg/pobecu")
+# install.packages("pobecu")
 library(geoecu)
 library(ggplot2)
 library(patchwork)
@@ -582,9 +596,9 @@ cant$densidad <- densidad(
 # que cambiaron se actualizan, y las parroquias creadas después se suman a
 # la parroquia de la que se separaron.
 pob_parr <- pobecu::poblacion(nivel = "parroquia", anio = anio)
-pob_parr$codigo <- ifelse(pob_parr$dpa_parroq %in% parr$dpa_parroq,
-                          pob_parr$dpa_parroq,
-                          actualizar_codigo(pob_parr$dpa_parroq))
+pob_parr$codigo <- pob_parr$dpa_parroq
+anterior <- !pob_parr$codigo %in% parr$dpa_parroq
+pob_parr$codigo[anterior] <- actualizar_codigo(pob_parr$codigo[anterior])
 grupo_parr <- c("131251" = "131250",   # Sosote -> Rocafuerte
                 "160167" = "160162",   # Shuar Pastaza -> Simón Bolívar
                 "170257" = "170250",   # Juan Montalvo -> Cayambe
@@ -663,9 +677,31 @@ siguiente actualización de datos.
 
 ## Cómo citar
 
-```r
-citation("geoecu")
+Si usas geoecu en un informe, tablero, tesis o artículo, cítalo. El DOI
+apunta siempre a la versión vigente en CRAN; indica la versión que usaste
+(`packageVersion("geoecu")`).
+
+> Salas Guerrero, R. F. (2026). *geoecu: Maps of the Provinces, Cantons and
+> Parishes of Ecuador (Mapas de Provincias, Cantones y Parroquias del
+> Ecuador)*. R package version 0.4.2.
+> <https://doi.org/10.32614/CRAN.package.geoecu>
+
+En BibTeX:
+
+```bibtex
+@Manual{geoecu,
+  title  = {geoecu: Maps of the Provinces, Cantons and Parishes of Ecuador
+            (Mapas de Provincias, Cantones y Parroquias del Ecuador)},
+  author = {Ronald Fabricio {Salas Guerrero}},
+  year   = {2026},
+  note   = {R package version 0.4.2},
+  doi    = {10.32614/CRAN.package.geoecu},
+  url    = {https://CRAN.R-project.org/package=geoecu},
+}
 ```
+
+Desde R, `citation("geoecu")` devuelve la misma referencia, y en GitHub el
+botón **Cite this repository** la ofrece en APA y BibTeX.
 
 Al usar los datos, cita también la fuente, como pide el CONALI:
 

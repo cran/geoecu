@@ -2,11 +2,12 @@ Package: geoecu
 Type: Package
 Title: Maps of the Provinces, Cantons and Parishes of Ecuador (Mapas de
         Provincias, Cantones y Parroquias del Ecuador)
-Version: 0.4.1
+Version: 0.4.2
 Authors@R: 
     person("Ronald Fabricio", "Salas Guerrero",
            email = "fabriciosalasguerrero@gmail.com",
-           role = c("aut", "cre", "cph"))
+           role = c("aut", "cre", "cph"),
+           comment = c(ORCID = "0000-0001-5077-1522"))
 Description: Provides the boundaries of the provinces, cantons and parishes
     of Ecuador as 'sf' objects, identified by the codes of the national
     political-administrative division (DPA, "División Político-Administrativa"),
@@ -35,8 +36,9 @@ Language: es
 LazyData: true
 Config/roxygen2/version: 8.1.1
 NeedsCompilation: no
-Packaged: 2026-10-29 22:05:26 UTC; fabriciosalas
-Author: Ronald Fabricio Salas Guerrero [aut, cre, cph]
+Packaged: 2026-11-14 18:23:17 UTC; fabriciosalas
+Author: Ronald Fabricio Salas Guerrero [aut, cre, cph] (ORCID:
+    <https://orcid.org/0000-0001-5077-1522>)
 Maintainer: Ronald Fabricio Salas Guerrero <fabriciosalasguerrero@gmail.com>
 Repository: CRAN
-Date/Publication: 2026-10-30 00:40:02 UTC
+Date/Publication: 2026-11-14 19:00:02 UTC
