@@ -1,728 +1,527 @@
-# geoecu <img src="man/figures/logo.png" align="right" height="139" alt="logo de geoecu" />
+# geoecu <img src="man/figures/logo.png" align="right" width="115" alt="Logotipo de geoecu" />
 
-**Español** · [English](https://github.com/f-slg/geoecu/blob/main/README.en.md)
+**Cartografía y análisis territorial del Ecuador en R.**
 
 <!-- badges: start -->
-[![CRAN](https://www.r-pkg.org/badges/version/geoecu)](https://cran.r-project.org/package=geoecu)
+[![Versión en CRAN](https://www.r-pkg.org/badges/version/geoecu)](https://CRAN.R-project.org/package=geoecu)
+[![R CMD check](https://github.com/f-slg/geoecu/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/f-slg/geoecu/actions/workflows/R-CMD-check.yaml)
 [![DOI](https://img.shields.io/badge/DOI-10.32614%2FCRAN.package.geoecu-0F2233.svg)](https://doi.org/10.32614/CRAN.package.geoecu)
-[![Descargas de CRAN](https://cranlogs.r-pkg.org/badges/grand-total/geoecu)](https://cran.r-project.org/package=geoecu)
-[![R-CMD-check](https://github.com/f-slg/geoecu/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/f-slg/geoecu/actions/workflows/R-CMD-check.yaml)
-[![Sitio web](https://img.shields.io/badge/documentaci%C3%B3n-f--slg.github.io%2Fgeoecu-0F2233.svg)](https://f-slg.github.io/geoecu/)
-[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](https://github.com/f-slg/geoecu/blob/main/LICENSE.md)
-[![Datos: CC BY](https://img.shields.io/badge/datos-CONALI%20%C2%B7%20CC%20BY-F2B705.svg)](https://github.com/f-slg/geoecu/blob/main/inst/COPYRIGHTS)
 <!-- badges: end -->
 
-**geoecu** da acceso en una línea de código a las capas de **provincias,
-cantones y parroquias del Ecuador**, con los **códigos de la División
-Político-Administrativa (DPA)**, listas para mapear y para unir con datos de
-salud, vigilancia epidemiológica o cualquier otra fuente. Las capas provienen
-de los [datos abiertos de la Organización Territorial del Estado](https://www.datosabiertos.gob.ec/dataset/organizacion-territorial-parroquial)
-publicados por el CONALI (Ministerio de Gobierno).
+Lee los límites de CONALI como objetos `sf` y usa los códigos de la División
+Político-Administrativa (DPA) para unirlos con indicadores de población, salud
+o de tu propia tabla. Los datos cubren Ecuador continental y Galápagos.
 
-> **Nota:** geoecu es un paquete independiente, desarrollado a título
-> personal. No es un producto oficial de ninguna institución, ni del CONALI
-> ni del Ministerio de Gobierno.
+[Versiones](#alcance-de-las-versiones) · [Instalación](#instalación) ·
+[Nota técnica](#prueba-la-versión-de-github-antes-de-cran) · [Primer mapa](#primer-mapa-en-rstudio) ·
+[Uniones DPA](#consultas-y-unión-con-datos-propios) · [Capas temáticas](#catálogo-de-capas-y-modos-de-acceso) ·
+[Cuencas y precipitación](#cuencas-y-precipitación) · [Inundaciones](#cruce-nacional-de-inundaciones) ·
+[QGIS](#recortar-capas-y-exportarlas-a-qgis) · [Galería](#galería-de-mapas-y-código-reproducible) ·
+[English](https://github.com/f-slg/geoecu/blob/main/README.en.md)
+
+![Ecuador por regiones naturales, cantones y parroquias, con Galápagos en recuadros.](man/figures/README-niveles.png)
+
+## Alcance de las versiones
+
+La versión actual es la **0.5.0**. La tabla indica desde qué versión está
+disponible cada función. Con `packageVersion("geoecu")` compruebas la que
+tienes instalada.
+
+| Disponible en | Qué puedes hacer | Primer ejemplo |
+| --- | --- | --- |
+| **0.4.2** | Leer límites de CONALI como objetos `sf`, buscar y actualizar códigos DPA, unir indicadores y preparar mapas con Galápagos. | [Mapa de Loja](#primer-mapa-en-rstudio) |
+| **0.4.2 + pobecu 0.4.0** | Unir la población oficial y la superficie de la misma unidad territorial. | [Densidad en Cotopaxi](#unir-población-y-límites-cantonales) |
+| **0.5.0** | Consultar el catálogo, leer el límite nacional, filtrar parroquias, recortar capas temáticas, medir lluvia y cobertura por cuenca y resumir susceptibilidad a inundaciones. | [Capas y modos de acceso](#catálogo-de-capas-y-modos-de-acceso) |
+
+Una capa vectorial se puede inspeccionar con `sf::st_geometry_type()`. Los
+productos ráster requieren `terra` y se devuelven como `SpatRaster`.
 
 ## Instalación
 
-Ejecuta este bloque en la **consola de R o RStudio**, no en la terminal de Ubuntu. Los paquetes de visualización son opcionales para leer capas, pero necesarios para reproducir las figuras de esta página.
+En la consola de R o RStudio, instala la edición de CRAN para trabajar con los
+límites, el catálogo DPA y las funciones de unión y cartografía.
 
 ```r
-install.packages(c("geoecu", "ggplot2", "patchwork", "scales"))
-library(geoecu)
-library(ggplot2)
+install.packages("geoecu")
 ```
 
-**Versión en desarrollo (GitHub):**
+<details>
+<summary><strong>Capas temáticas y versión de desarrollo</strong></summary>
+
+La versión 0.5.0 añade capas de hidrografía y clima, cobertura del
+suelo, establecimientos de salud y análisis de susceptibilidad a inundaciones.
 
 ```r
 install.packages("remotes")
-remotes::install_github("f-slg/geoecu")
+remotes::install_github("f-slg/geoecu", ref = "main")
+
+# Para leer rásteres
+install.packages("terra")
 ```
 
-En la primera lectura, las geometrías se descargan desde el [release de datos](https://github.com/f-slg/geoecu/releases/tag/datos-v0.3.0), se verifican y se conservan en caché para futuras sesiones.
+</details>
+
+La primera consulta de límites descarga el GeoPackage de la resolución
+elegida, comprueba su huella y lo guarda en caché. Para usar archivos de tu
+organización o trabajar sin conexión, configura su carpeta con
+`geoecu_usar_carpeta()`. [GeoPackages de CONALI](https://github.com/f-slg/geoecu/releases/tag/datos-v0.3.0)
 
 <details>
-<summary><strong>Ubuntu / Debian: requisitos de sf</strong></summary>
+<summary><strong>Instalar sf en Ubuntu o Debian</strong></summary>
 
-`geoecu` utiliza `sf`. Para evitar compilar bibliotecas geoespaciales en Ubuntu, puedes instalar el binario desde la **terminal de Ubuntu** antes de la instalación de R:
-
-```bash
-sudo apt update
-sudo apt install r-cran-sf
-```
-
-Si compilas `sf` desde R, las dependencias del sistema incluyen `libgdal-dev`, `libgeos-dev`, `libproj-dev`, `libudunits2-dev` y `libssl-dev`.
+Desde la terminal del sistema, puedes instalar el binario de `sf` con
+`sudo apt install r-cran-sf`. La compilación de `sf` desde R requiere las
+bibliotecas de desarrollo de GDAL, GEOS, PROJ y UDUNITS2.
 
 </details>
 
 ## Primer mapa en RStudio
 
-Tras instalar el paquete, ejecuta este ejemplo mínimo:
+Lee los cantones de Loja por nombre y dibuja sus límites con R base.
 
 ```r
 library(geoecu)
-library(ggplot2)
 
-provincias <- read_provincias()
-ggplot(provincias) +
-  geom_sf(fill = "#DCEAF2", color = "#0F2233", linewidth = 0.25) +
-  labs(title = "Provincias del Ecuador") +
-  theme_void()
+loja <- read_cantones(provincia = "Loja")
+plot(sf::st_geometry(loja), col = "#DCEAF2", border = "#153346",
+     main = "Cantones de Loja")
 ```
 
-Este es un **mapa introductorio**, no la composición temática de la galería. Los ejemplos siguientes reproducen las imágenes detalladas con sus mismas capas y estilos.
+| Nivel | Función | Código DPA |
+| --- | --- | --- |
+| Provincia | `read_provincias()` | `dpa_provin` |
+| Cantón | `read_cantones()` | `dpa_canton` |
+| Parroquia | `read_parroquias()` | `dpa_parroq` |
 
-## Qué ofrece geoecu
+Las capas nacionales representan 24 provincias, 223 cantones y 1.048
+unidades parroquiales. Al incluir una, dos y tres zonas en estudio, los
+lectores devuelven **25, 225 y 1.051 filas** respectivamente. Conserva esas
+geometrías para un mapa continuo. Para contar unidades administrativas
+usa `subset(capa, tipo != "zona en estudio")`. Un indicador ausente se
+mantiene como `NA`.
 
-- **Datos actualizados**: 24 provincias, 223 cantones y 1048 parroquias
-  según la Organización Territorial del Estado del 17 de julio de 2026
-  (incluye el cantón Borbón y la parroquia Miss Ecuador).
-- Los tres niveles **encajan exactamente**: cada cantón es la unión de sus
-  parroquias y cada provincia la unión de sus cantones, sin huecos ni
-  traslapes.
-- Dos resoluciones: `"baja"` (3 MB, para mapas, boletines y tableros Shiny) y
-  `"alta"` (39 MB, para análisis espacial).
-- Filtros por **nombre o código**, sin importar tildes ni mayúsculas, con
-  sugerencias cuando un nombre no existe o es ambiguo.
-- Une tus tablas por código DPA aunque los códigos vengan de Excel sin ceros a
-  la izquierda.
-- Mapas nacionales con **Galápagos reubicado** junto al continente.
-- Convierte los códigos de versiones anteriores (parroquias urbanas, antiguo
-  cantón Eloy Alfaro) con `actualizar_codigo()`.
-- Descarga única, verificada y en caché; después funciona sin conexión.
+Filtra por nombre o código. Usa `resolucion = "baja"` (3 MB) para mapas,
+boletines y tableros, o `resolucion = "alta"` (39 MB) para análisis espacial.
+Las geometrías se entregan en WGS84 (EPSG:4326) por defecto y `area_km2`
+contiene la superficie calculada sobre el elipsoide con la resolución alta.
 
-📖 **Documentación:** [Guía de uso](https://f-slg.github.io/geoecu/articles/guia.html) · [Galería completa](https://f-slg.github.io/geoecu/articles/galeria.html) · [Fuente de datos](https://f-slg.github.io/geoecu/articles/datos.html) · [Funciones](https://f-slg.github.io/geoecu/reference/)
+### Reproduce la consulta de La Victoria
 
+Este ejemplo usa `geoecu_leer()`, disponible desde la versión **0.5.0**.
+Con 0.4.2 puedes obtener la misma geometría con
+`read_parroquias(canton = "Pujilí", resolucion = "alta")` y filtrar por
+`dpa_parroq == "050455"`.
+
+El nombre de una parroquia puede repetirse. Delimita la búsqueda con el cantón
+o consulta por código. Las dos consultas siguientes devuelven la misma unidad.
+
+```r
+library(geoecu)
+
+victoria <- geoecu_leer("parroquias", canton = "Pujilí",
+                        parroquia = "La Victoria", resolucion = "alta")
+por_codigo <- geoecu_leer("parroquias", parroquia = "050455", resolucion = "alta")
+stopifnot(nrow(victoria) == 1L, identical(victoria, por_codigo))
+
+sf::st_drop_geometry(victoria)[c("dpa_parroq", "tipo", "area_km2")]
+```
+
+El código `050455` identifica la parroquia rural La Victoria, de **18,64 km²**
+en la capa de CONALI. El prefijo `05` corresponde a Cotopaxi y `0504` a
+Pujilí. Conserva los códigos como texto. Para medir áreas de un cruce de
+capas, trabaja con un CRS de igual área, como EPSG:6933. Para medir en metros
+en un área de estudio, elige un CRS proyectado adecuado a su ubicación.
 
 ## Consultas y unión con datos propios
 
-### Leer por provincia, cantón y tipo
+`geoecu_unir()` enlaza la tabla de indicadores por código DPA y conserva los
+cantones sin observaciones. Este ejemplo usa cifras ficticias.
 
 ```r
 library(geoecu)
 
-read_cantones(provincia = "Loja")
-read_parroquias(canton = "Puyango", tipo = "rural")
-read_parroquias(provincia = "Loja", resolucion = "alta")
+indicadores <- data.frame(
+  codigo = c("1101", "1102", "1110"),
+  eventos = c(12, 4, 7)
+)
 
-# Sistema proyectado para análisis espacial de Loja
-read_cantones(provincia = "Loja", crs = 32717)
+mapa <- geoecu_unir(indicadores, codigo = "codigo", nivel = "canton",
+                    provincia = "Loja")
+plot(mapa["eventos"], main = "Loja | Datos de demostración")
 ```
 
-Cada capa es un objeto `sf` con códigos DPA y el área `area_km2`:
+Usa `buscar_dpa()` para localizar un código y `formatear_codigo()` para
+recuperar los ceros iniciales. `actualizar_codigo()` y
+`dpa_equivalencias` ayudan a armonizar unidades de versiones anteriores.
+[Guía de uso y ejemplos de unión](https://f-slg.github.io/geoecu/articles/guia.html)
 
-| Capa | Principales columnas |
-|---|---|
-| `read_provincias()` | `dpa_provin`, `provincia`, `tipo`, `area_km2` |
-| `read_cantones()` | `dpa_canton`, `canton`, `dpa_provin`, `provincia`, `area_km2` |
-| `read_parroquias()` | `dpa_parroq`, `parroquia`, `tipo`, `dpa_canton`, `canton`, `area_km2` |
+### Unir población y límites cantonales
 
-La columna `area_km2` es la superficie en km², calculada sobre el elipsoide
-WGS84 con la resolución alta. Úsala en lugar de `sf::st_area()` sobre la capa
-en WGS84, que calcula sobre una esfera y da superficies un 0,45 % mayores.
+Instala `pobecu` con `install.packages("pobecu")`. Para mapear la población del INEC y calcular densidades usa `pobecu::pob_mapa()`. La función
+agrupa los polígonos de CONALI 2026 en unidades del Censo 2022 antes de
+dividir por la superficie. Un código DPA puede conservarse aunque cambien
+los límites. Usa `geoecu_unir()` con indicadores ya referidos a la
+cartografía de CONALI.
 
-### Unir una tabla propia con códigos DPA
+```r
+# Paquetes de CRAN geoecu 0.4.2 y pobecu 0.4.0
+densidad <- pobecu::pob_mapa("canton", provincia = "Cotopaxi", anio = 2026,
+                            resolucion = "alta", crs = 32717)
+stopifnot(nrow(densidad) == 7L, !anyNA(densidad$densidad))
+sf::st_drop_geometry(densidad)[c("dpa_canton", "canton", "poblacion",
+                                "area_km2", "densidad")]
+plot(densidad["densidad"], main = "Cotopaxi | Habitantes por km², 2026")
+```
 
-Este ejemplo usa **datos ficticios identificados como demostración**, sin requerir un CSV que no exista en el repositorio. Sustituye `datos_demo` por tu tabla real antes de interpretar los resultados.
+Pujilí (`0504`) tiene **68.149 habitantes proyectados** sobre 1.328,49 km²,
+equivalentes a **51,3 habitantes por km²**. La figura usa las superficies
+de la cartografía de alta resolución.
+
+![Mapa y barras de densidad de los siete cantones de Cotopaxi en 2026, en habitantes por km². Los códigos de dos dígitos del mapa son los sufijos de cada DPA cantonal.](man/figures/README-densidad-cotopaxi.png)
+
+### Una tasa para Eloy Alfaro con Borbón
+
+En 2026 los 52.520 habitantes proyectados para el cantón censal `0802`
+corresponden a 4.477,30 km², incluida la superficie de Borbón. La densidad
+es 11,73 hab./km². Usar solo el polígono actual de `0802` daría 112,94.
+Para el Censo 2022, Sevilla Don Bosco (`1413`) también se integra en
+Morona (`1401`). Si agrupas polígonos manualmente, hazlo antes de filtrar.
+
+Este ejemplo usa **casos ficticios de 2025** con un conteo por cantón de
+origen y año. Si falta un conteo, la tasa conjunta se mantiene como `NA`.
+
+```r
+eventos <- data.frame(dpa_canton = c("0809", "0802"), anio = 2025,
+                      casos = c(8, 17))
+stopifnot(!anyNA(eventos[c("dpa_canton", "anio")]),
+          !anyDuplicated(eventos[c("dpa_canton", "anio")]))
+eventos$dpa_canton <- pobecu::homologar_canton(eventos$dpa_canton)
+stopifnot(!anyNA(eventos$dpa_canton))
+agrupados <- aggregate(casos ~ dpa_canton + anio, eventos,
+                       FUN = sum, na.action = na.pass)
+tasas <- pobecu::pob_tasa(agrupados, "casos", por = 100000)
+tasas
+```
+
+Borbón (`0809`) y Eloy Alfaro (`0802`) aportan 25 casos sobre 52.040
+habitantes, una tasa de **48,04 por 100.000** en 2025.
+[Ejemplo de homologación](https://github.com/f-slg/pobecu#códigos-territoriales-y-mapas-con-geoecu) ·
+[Densidad en los tres niveles](https://github.com/f-slg/geoecu/blob/main/EJEMPLOS.md#6-densidad-poblacional-provincias-cantones-y-parroquias) ·
+[Código de la figura](https://github.com/f-slg/geoecu/blob/main/data-raw/22_figura_densidad_cotopaxi.R)
+
+## Prueba la versión de GitHub antes de CRAN
+
+La nota técnica de `geoecu` 0.4.2.9000 muestra cómo cruzar la cuenca
+H0371 con los límites cantonales y cómo unir las proyecciones de `pobecu`
+a un mapa por código DPA. También ilustra el recorte de ríos, la lluvia
+ponderada por área, los cruces de susceptibilidad y la revisión de códigos MSP.
+
+<img src="man/figures/README-nota-tecnica.jpg" width="100%" alt="Mapa de la delimitación preliminar de la cuenca H0371 superpuesta a los límites de los cantones de Bolívar y Los Ríos." />
+
+[Leer la nota técnica de diez láminas (PDF)](https://github.com/f-slg/geoecu/blob/main/difusion/geoecu-nota-tecnica.pdf)
+
+## Catálogo de capas y modos de acceso
+
+Desde la versión 0.5.0, `geoecu_capas()` muestra la fuente, su fecha,
+la cobertura y la disponibilidad local sin iniciar descargas.
+
+| Capa | Acceso habitual | Escala o alcance |
+| --- | --- | --- |
+| Límites CONALI | Descarga inicial y caché. También admite GeoPackages locales. | DPA de julio de 2026, en resolución baja o alta. |
+| Natural Earth y geoBoundaries | La selección `localidades` está incluida. Otras capas son referencias externas. | Contexto para mapas generales. |
+| Cuencas MAE, estaciones INAMHI y OSM | Fuentes externas. Consulta el catálogo y usa `archivo` para fijar una copia local. | Las estaciones son un inventario de 2017. Para OSM, anota la fecha del extracto PBF. |
+| NASA POWER, CHIRPS y WorldCover | Productos externos. Instala `terra` para trabajar con sus rásteres. | Climatología mensual, lluvia diaria estimada y cobertura del suelo de 2021, respectivamente. |
+| Establecimientos MSP y susceptibilidad MAG | Proporciona el CSV del MSP y el ZIP o equivalente del MAG. | El mapa MAG cubre Ecuador continental a escala 1:25.000. |
+
+```r
+geoecu_capas()
+localidades <- geoecu_leer("localidades", provincia = "Loja")
+```
+
+`archivo` reutiliza un insumo local y `recortar = TRUE` ajusta las capas
+vectoriales temáticas al límite CONALI. Con establecimientos del MSP, el filtro
+por defecto usa el DPA publicado. `recortar = TRUE` selecciona por coordenadas
+y conserva los códigos del inventario. [Catálogo y licencias de las fuentes](https://f-slg.github.io/geoecu/articles/datos.html)
+
+### Elegir fuente, acceso y escala
+
+```r
+capas <- geoecu_capas()
+subset(capas, capa %in% c("cuencas_mae_n5", "precipitacion_chirps",
+                          "susceptibilidad_inundaciones"),
+       select = c(capa, fuente, fecha_datos, cobertura, detalle_espacial,
+                  acceso, disponible))
+```
+
+| Necesidad | Fuente | Cómo preparar la consulta |
+| --- | --- | --- |
+| Delimitar unidades de análisis | Límites CONALI, edición del 17 de julio de 2026 | Usa la resolución alta para medir intersecciones. |
+| Contexto vial e hidrográfico | OpenStreetMap, extracto de Geofabrik | Filtra por DPA y usa `recortar = TRUE` para medir solo la geometría dentro del límite. |
+| Cuencas y estaciones | MAE nivel 5 (2022) e INAMHI (2017) | Usa la unidad hidrográfica para análisis territoriales y el inventario para ubicar estaciones. |
+| Series de clima | NASA POWER y CHIRPS v3 sat | Distingue climatología mensual de lluvia diaria estimada. Especifica fecha y producto cuando uses CHIRPS. |
+| Cobertura del suelo | ESA WorldCover 2021 | Selecciona un territorio para el producto de 10 m. |
+| Susceptibilidad y servicios | MAG 2024 y MSP 2026 | Proporciona el ZIP del MAG y el CSV del MSP. Revisa por separado los registros sin cobertura. |
+
+## Cuencas y precipitación
+
+### Medir cuánto de una cuenca queda en cada cantón
+
+**0.5.0.** El primer bloque puede descargar la capa de cuencas
+MAE. El resultado del piloto H0371 requiere su GeoPackage específico.
+
+`geoecu_cruzar_cuencas()` recibe polígonos `sf` con CRS definido e
+identificadores únicos. Devuelve el área de la intersección, el área total
+de la cuenca y su porcentaje por código DPA. El siguiente bloque usa las
+unidades del MAE que intersectan Los Ríos y cruza sus polígonos completos.
 
 ```r
 library(geoecu)
-library(ggplot2)
 
-# Datos ficticios solo para probar la unión (NO casos reales)
-datos_demo <- data.frame(
-  cod_canton = c("1101", "1102", "1110"),
-  eventos_demo = c(12, 4, 7)
-)
-
-mapa_demo <- geoecu_unir(
-  datos_demo, codigo = "cod_canton", nivel = "canton",
-  provincia = "Loja"
-)
-
-ggplot(mapa_demo) +
-  geom_sf(aes(fill = eventos_demo), color = "white", linewidth = 0.2) +
-  scale_fill_gradient(low = "#DCEAF2", high = "#12618A",
-                      na.value = "grey90", name = "Ejemplo") +
-  labs(title = "Demostración de unión DPA: Loja",
-       subtitle = "Datos ficticios; no representan eventos observados") +
-  theme_void()
+cuencas <- geoecu_leer("cuencas_mae_n5", provincia = "Los Ríos")
+cruces <- geoecu_cruzar_cuencas(cuencas, codigo = "FID", nivel = "canton")
+head(cruces[c("id_cuenca", "codigo_dpa", "territorio",
+              "superficie_interseccion_km2", "porcentaje_cuenca")])
 ```
 
-Los cantones sin datos quedan con `NA`. Antes de generar mapas epidemiológicos, agrega los eventos al mismo nivel territorial y verifica la correspondencia de códigos.
+En el piloto **H0371, San Pablo en Palmar**, la delimitación preliminar
+abarca **1.206,3 km²** en 2 provincias, 5 cantones y 13 parroquias. El
+**65,65 %** de esa superficie corresponde a Bolívar y el **34,35 %** a
+Los Ríos. Para obtener la tabla exacta del piloto, usa su GeoPackage
+generado por el flujo y la columna `estacion` como identificador.
+[Delimitación e insumos del piloto](https://f-slg.github.io/geoecu/articles/datos.html#piloto-h0371)
 
-Si tu tabla tiene columnas con el mismo nombre que la capa (por ejemplo, `tipo`, `canton` o `provincia`), desde la versión 0.4.2 se conservan con el sufijo `_datos` y se avisa con una advertencia. En la versión 0.4.1 y anteriores esas columnas se descartaban sin aviso: si usas una de ellas, renómbralas antes de unir.
+<details>
+<summary>Ver el mapa de cuencas y el cruce cantonal</summary>
 
-### Catálogo DPA, búsqueda y limpieza
+<img src="man/figures/README-hidrografia.png" width="100%" alt="Cuencas y estaciones hidrológicas de Ecuador. Barras de superficie de la cuenca H0371 por cantón." />
+
+</details>
+
+### Estimar la lluvia media sobre una cuenca
+
+**0.5.0 + terra.** Ejecuta el código desde la raíz del repositorio.
+Este ejemplo usa el GeoPackage preliminar del piloto y CHIRPS v3 sat
+preliminar del **5 de diciembre de 2026**. Descarga o genera ambos
+insumos siguiendo el enlace anterior. `terra::extract(exact = TRUE)`
+calcula la fracción de cada celda que cae en el polígono. Se multiplica
+esa fracción por el área de la celda para ponderar la lluvia.
 
 ```r
-head(dpa)
-buscar_dpa("arenal")
-buscar_dpa("puyango", nivel = "canton")
-formatear_codigo(c(701, 1101), "canton")
-normalizar_nombre("Cañar ")
+library(geoecu)
+
+cuenca <- sf::st_read("data-raw/build/piloto-h0371/h0371_cuenca_preliminar.gpkg",
+                     layer = "cuenca", quiet = TRUE)
+archivo <- file.path("data-raw/insumos/piloto-h0371/chirps-diario-prelim",
+                     "chirps-v3.0.prelim.2026.12.05.tif")
+lluvia <- geoecu_leer("precipitacion_chirps", archivo = archivo,
+                      fecha = "2026-12-05", preliminar = TRUE)
+geoecu_resumir_precipitacion(lluvia, cuenca)
 ```
 
-`formatear_codigo()` recupera los ceros a la izquierda y devuelve `NA`, con una advertencia, cuando un valor no puede ser un código del nivel indicado (por ejemplo, `"01"` como cantón).
+El lector contrasta la fecha y el producto con los nombres estándar de
+CHIRPS. `fraccion_con_datos` divide el área con valores válidos por la
+**superficie completa de la cuenca**, incluso si parte queda fuera del
+ráster. Con cobertura parcial, la media describe solo el área observada.
+Sin datos, la media es `NA`.
 
-### Códigos de versiones anteriores
+El resultado es **50,59 mm estimados**, con datos en toda la superficie
+de la cuenca preliminar para ese día. La cuadrícula de **0,05 grados**
+representa estimación diaria. Usa registros de estaciones y productos
+subdiarios cuando necesites estudiar la respuesta a crecidas rápidas.
+[Producto CHIRPS v3](https://www.chc.ucsb.edu/data/chirps3)
 
-En la versión 0.4.0 las parroquias urbanas forman parte de su **cabecera cantonal**. Para actualizar códigos de versiones anteriores y revisar las equivalencias:
+## Cruce nacional de inundaciones
+
+El flujo del repositorio cruza la susceptibilidad del MAG (2024) con el
+inventario del MSP y la red vial estatal del MIT (2026). Genera tablas para R y
+capas para QGIS por provincia, cantón, parroquia y cuenca.
+
+En el corte del **12 de diciembre de 2026**, la clase alta intersectó **32
+establecimientos fijos**, **8 ubicaciones de unidades móviles** y **454,78 km
+de vías estatales**. La asignación territorial usa las coordenadas y los
+límites CONALI. Para 840 de las 2.671 ubicaciones, la parroquia espacial difería
+de la registrada por el MSP. La salida conserva ambos códigos.
+
+De las 2.671 ubicaciones, 625 tienen clase de susceptibilidad, 2.032
+figuran como «No aplicable» y 14 quedan fuera del mapa. En 821 de las
+840 discrepancias, el código del MSP estaba ausente del catálogo CONALI.
+Revisa la versión de los códigos antes de atribuir una diferencia a las
+coordenadas.
+
+[Metodología, cobertura e insumos del cruce](https://f-slg.github.io/geoecu/articles/datos.html#exposicion-nacional) ·
+[Ejemplo en R para resumir áreas por territorio](https://github.com/f-slg/geoecu/blob/main/EJEMPLOS.md#susceptibilidad-a-inundaciones-por-territorio)
+
+### Resumir superficies con el mapa del MAG
+
+**0.5.0 + archivo MAG local.** El mapa de susceptibilidad del
+MAG (2024, escala 1:25.000) cubre Ecuador
+continental. Coloca el ZIP oficial en la ruta que indiques y selecciona el
+territorio. La función devuelve superficies y porcentajes por clase.
+Consulta las categorías sin cobertura antes de comparar territorios.
 
 ```r
-actualizar_codigo(c("010101", "080253"))
-subset(dpa_equivalencias, cambio == "código distinto")
+library(geoecu)
+
+mag <- "ruta/al/shp_susceptibilidad_inundaciones_2024.zip"
+superficies <- geoecu_resumir_inundaciones(archivo = mag,
+                                           provincia = "Los Ríos",
+                                           canton = "Montalvo",
+                                           nivel = "canton")
+head(superficies)
 ```
 
-`actualizar_codigo()` avisa cuando una parroquia anterior quedó repartida entre varias actuales y cuando conserva un código vigente cuyo territorio cambió mucho (por ejemplo, `170250`, Cayambe, de la que se separó Juan Montalvo). Después de convertir, agrega tus datos por el código nuevo.
+La intersección con el inventario del MSP mide localizaciones y la
+intersección con la red del MIT mide longitud de segmentos estatales.
+La clase alta es una categoría de susceptibilidad cartográfica. Para
+estimar extensión o profundidad durante un evento se requieren modelos
+y observaciones del evento. En el flujo nacional, conserva el código
+publicado por el MSP y el derivado de las coordenadas para poder revisar
+registros que difieren.
+[Mapa oficial del MAG](https://www.datosabiertos.gob.ec/dataset/mapa-susceptibilidad-a-inundaciones-escala-1-25-000) ·
+[Resultados y archivos del cruce](https://f-slg.github.io/geoecu/articles/datos.html#exposicion-nacional)
 
-### Datos sin conexión
+<details>
+<summary>Ver los cruces por provincia</summary>
+
+<img src="man/figures/README-exposicion.png" width="100%" alt="Cantidad de establecimientos fijos y kilómetros de vías estatales que intersectan la clase alta, por provincia." />
+
+</details>
+
+## Recortar capas y exportarlas a QGIS
+
+**0.5.0 + extracto OSM local.** El ejemplo usa los límites de
+Montalvo y los ríos de OpenStreetMap.
+`archivo` permite usar el PBF ecuatoriano de Geofabrik que ya descargaste.
+Ambas capas se escriben con el mismo CRS proyectado (EPSG:32717).
 
 ```r
-# Ver dónde se guardan las capas ya descargadas
-geoecu_cache_dir()
-geoecu_datos_disponibles()
+library(geoecu)
 
-# Si tienes GeoPackages propios, indica una carpeta que exista:
-# geoecu_usar_carpeta("~/datos/geoecu")
+parroquias <- read_parroquias(canton = "Montalvo", resolucion = "alta",
+                              crs = 32717)
+rios <- geoecu_leer("rios_osm", canton = "Montalvo", recortar = TRUE,
+                     crs = 32717, archivo = "ruta/al/ecuador-latest.osm.pbf")
+
+archivo <- tempfile("montalvo-", tmpdir = getwd(), fileext = ".gpkg")
+sf::st_write(parroquias, archivo, layer = "parroquias")
+sf::st_write(rios, archivo, layer = "rios")
+print(archivo)
+sf::st_layers(archivo)$name
 ```
 
-La huella de cada archivo se comprueba al descargarlo y la primera vez que se usa en cada sesión: si quedó incompleto, se descarga de nuevo. `geoecu_limpiar_cache()` borra las capas descargadas.
+Cada ejecución guarda un archivo nuevo en la carpeta de trabajo e imprime
+su ruta. El GeoPackage contiene **dos capas**. Ábrelo en QGIS con el administrador
+de fuentes vectoriales. La nota muestra **172,65 km** de líneas
+hidrográficas cartografiadas después del recorte, calculadas con
+`sum(sf::st_length(rios))` y convertidas a kilómetros. La cifra depende del
+extracto y del detalle de OpenStreetMap.
+[Extracto de Geofabrik](https://download.geofabrik.de/south-america/ecuador/index.html) ·
+[Registro de insumos de las figuras](https://github.com/f-slg/geoecu/blob/main/data-raw/insumos-galeria.csv)
 
 ## Galería de mapas y código reproducible
 
-Las seis imágenes siguientes se generan con los datos abiertos de CONALI disponibles en `geoecu`; la sexta añade la población del INEC mediante el paquete hermano [pobecu](https://f-slg.github.io/pobecu/). **Cada bloque de R es autónomo:** cópialo en RStudio para obtener la misma composición, paleta, capas, etiquetas y leyenda de la figura. El tamaño del panel *Plots* puede cambiar la distribución visual; cada ejemplo incluye la instrucción opcional de exportación con las dimensiones de la imagen publicada.
+| Colección | Qué puedes reproducir |
+| --- | --- |
+| [Mapas administrativos](https://github.com/f-slg/geoecu/blob/main/EJEMPLOS.md#galería-de-mapas-y-código-reproducible) | Seis ejemplos completos en R, desde los límites provinciales hasta densidad poblacional con `pobecu`. |
+| [Capas y análisis temáticos](https://github.com/f-slg/geoecu/blob/main/EJEMPLOS.md#galería-de-capas-y-análisis-temáticos) | Diez figuras de hidrografía, clima, OpenStreetMap, cobertura del suelo e inundaciones. |
+| [Casos de uso](https://github.com/f-slg/geoecu/blob/main/EJEMPLOS.md#casos-de-uso-paso-a-paso) | Inventario MSP, lluvia promedio en una cuenca y exportación de capas a QGIS. |
+| [Galería web](https://f-slg.github.io/geoecu/articles/galeria.html) | Mapas y ejemplos con las capas del paquete. |
 
-| Nivel | Función principal | Cobertura |
-|---|---|---|
-| Provincias | `read_provincias()` | 24 provincias + 1 zona en estudio |
-| Cantones | `read_cantones()` | 223 cantones + 2 zonas en estudio |
-| Parroquias | `read_parroquias()` | 1048 parroquias + 3 zonas en estudio |
+Desde la raíz del repositorio, con geoecu 0.5.0 o posterior instalado y los
+insumos preparados, puedes comprobar sus huellas antes de generar una figura.
 
-### 1. Provincias: regiones naturales y límites
+```sh
+Rscript data-raw/21_figuras_tematicas.R clima --salida=mis_mapas --verificar-insumos
+```
 
-Muestra **24 provincias** y una zona en estudio. Los colores reflejan regiones naturales y los nombres provinciales aparecen sobre el continente.
+[Registro de insumos](https://github.com/f-slg/geoecu/blob/main/data-raw/insumos-galeria.csv) ·
+[Instrucciones para reproducir las figuras](https://github.com/f-slg/geoecu/blob/main/EJEMPLOS.md#reproducir-los-mismos-mapas-en-r)
 
-<img src="man/figures/README-provincias.png" width="100%" alt="Ecuador: mapa provincial por región natural, nombres oficiales y Galápagos en recuadro" />
+Abre una colección para ver sus mapas. Las simulaciones de H0371 permiten explorar cómo cambia el caudal al variar la lluvia supuesta.
 
 <details>
-<summary><strong>Ver y copiar el código R exacto de esta figura</strong></summary>
+<summary><strong>Provincias, cantones y parroquias</strong></summary>
 
-```r
-library(geoecu)
-library(ggplot2)
+<img src="https://raw.githubusercontent.com/f-slg/geoecu/d12b1103470ae589b0e88875ffd2c43d50f99473/man/figures/README-provincias.png" width="100%" alt="Las 24 provincias por región natural, con Galápagos en un recuadro" />
 
-azul   <- "#0F2233"
-dorado <- "#F2B705"
+<img src="https://raw.githubusercontent.com/f-slg/geoecu/d12b1103470ae589b0e88875ffd2c43d50f99473/man/figures/README-cantones.png" width="100%" alt="Número de parroquias por cantón, con límites provinciales" />
 
-tema <- theme_void(base_size = 12) +
-  theme(plot.title = element_text(face = "bold", size = 13, color = azul,
-                                  hjust = 0.5, margin = margin(t = 3, b = 7, l = 4, r = 4)),
-        plot.subtitle = element_text(size = 9.5, color = "grey40",
-                                     hjust = 0.5, margin = margin(b = 5, l = 4, r = 4)),
-        legend.position = "bottom",
-        legend.title = element_text(size = 9, color = "grey30"),
-        legend.text = element_text(size = 8.5, color = "grey30"),
-        plot.title.position = "plot",
-        plot.margin = margin(t = 18, r = 20, b = 18, l = 22, unit = "pt"),
-        plot.background = element_rect(fill = "white", color = NA))
-
-marco <- function(capa) {
-  geom_sf(data = marco_galapagos(capa), fill = NA, color = "grey78",
-          linewidth = 0.3)
-}
-
-region <- data.frame(
-  dpa_provin = sprintf("%02d", 1:24),
-  region = c("Sierra", "Sierra", "Sierra", "Sierra", "Sierra", "Sierra",
-             "Costa", "Costa", "Costa", "Sierra", "Sierra", "Costa",
-             "Costa", "Amazonía", "Amazonía", "Amazonía", "Sierra",
-             "Sierra", "Amazonía", "Insular", "Amazonía", "Amazonía",
-             "Costa", "Costa")
-)
-region <- rbind(region, data.frame(dpa_provin = "90", region = "Zona en estudio"))
-region$region <- factor(region$region,
-                        levels = c("Costa", "Sierra", "Amazonía", "Insular",
-                                   "Zona en estudio"))
-
-prov <- reubicar_galapagos(read_provincias(crs = 32717))
-p_prov <- merge(prov, region, by = "dpa_provin")
-
-prov_etiquetas <- prov[prov$tipo == "provincia" & prov$dpa_provin != "20", ]
-p_provincias <- ggplot() +
-  geom_sf(data = p_prov, aes(fill = region), color = "white", linewidth = 0.4) +
-  geom_sf_text(data = prov_etiquetas, aes(label = provincia),
-               color = azul, size = 2.1, fontface = "bold",
-               check_overlap = TRUE) +
-  marco(prov) +
-  scale_fill_manual(values = c(Costa = "#E9A23B", Sierra = "#7B9E5A",
-                               "Amazonía" = "#2E6E5C", Insular = "#4C8DB5",
-                               "Zona en estudio" = "grey80"),
-                    name = "Región natural", drop = FALSE,
-                    guide = guide_legend(nrow = 1)) +
-  labs(title = "Ecuador | Provincias",
-       subtitle = "24 provincias y una zona en estudio · División Político-Administrativa",
-       caption = "Galápagos reubicado únicamente para visualización") +
-  tema +
-  theme(legend.position = "bottom",
-        plot.title = element_text(hjust = 0, face = "bold", size = 17),
-        plot.subtitle = element_text(hjust = 0, size = 10),
-        plot.caption = element_text(size = 8, color = "grey45"))
-
-print(p_provincias)
-# Exportación idéntica: 10.5 x 8 pulgadas y 200 dpi
-# ggsave("mapa_provincias.png", p_provincias, width = 10.5, height = 8, dpi = 200)
-```
+<img src="https://raw.githubusercontent.com/f-slg/geoecu/d12b1103470ae589b0e88875ffd2c43d50f99473/man/figures/README-parroquias.png" width="100%" alt="Tipos de parroquia y detalle de Puyango, Loja" />
 
 </details>
 
-### 2. Cantones: parroquias por cantón
-
-Mapa temático de **223 cantones** y dos zonas en estudio, con un indicador verificable obtenido directamente del catálogo `dpa`. La escala de colores es **logarítmica**.
-
-<img src="man/figures/README-cantones.png" width="100%" alt="Mapa nacional de cantones por número de parroquias, límites provinciales y Galápagos" />
-
 <details>
-<summary><strong>Ver y copiar el código R exacto de esta figura</strong></summary>
+<summary><strong>Mapas nacionales, Loja y densidad de población</strong></summary>
 
-```r
-library(geoecu)
-library(ggplot2)
+<img src="https://raw.githubusercontent.com/f-slg/geoecu/d12b1103470ae589b0e88875ffd2c43d50f99473/man/figures/README-nacional.png" width="100%" alt="Cantones del Ecuador con Galápagos reubicado para la visualización" />
 
-azul   <- "#0F2233"
-dorado <- "#F2B705"
+<img src="https://raw.githubusercontent.com/f-slg/geoecu/d12b1103470ae589b0e88875ffd2c43d50f99473/man/figures/README-loja.png" width="100%" alt="Los 16 cantones de Loja y sus parroquias" />
 
-tema <- theme_void(base_size = 12) +
-  theme(plot.title = element_text(face = "bold", size = 13, color = azul,
-                                  hjust = 0.5, margin = margin(t = 3, b = 7, l = 4, r = 4)),
-        plot.subtitle = element_text(size = 9.5, color = "grey40",
-                                     hjust = 0.5, margin = margin(b = 5, l = 4, r = 4)),
-        legend.position = "bottom",
-        legend.title = element_text(size = 9, color = "grey30"),
-        legend.text = element_text(size = 8.5, color = "grey30"),
-        plot.title.position = "plot",
-        plot.margin = margin(t = 18, r = 20, b = 18, l = 22, unit = "pt"),
-        plot.background = element_rect(fill = "white", color = NA))
-
-marco <- function(capa) {
-  geom_sf(data = marco_galapagos(capa), fill = NA, color = "grey78",
-          linewidth = 0.3)
-}
-
-prov <- reubicar_galapagos(read_provincias(crs = 32717))
-cant <- reubicar_galapagos(read_cantones(crs = 32717))
-n_parr <- as.data.frame(table(dpa_canton = dpa$dpa_canton), stringsAsFactors = FALSE)
-names(n_parr)[2] <- "parroquias"
-c_parr <- merge(cant, n_parr, by = "dpa_canton")
-
-p_cantones <- ggplot() +
-  geom_sf(data = c_parr, aes(fill = parroquias),
-          color = "white", linewidth = 0.08) +
-  geom_sf(data = prov, fill = NA, color = azul, linewidth = 0.42) +
-  marco(prov) +
-  scale_fill_gradientn(
-    colours = c("#FFF4D2", "#F2C14E", "#D9822B", "#8C3B12"),
-    trans = "log10", breaks = c(1, 2, 5, 10, 25, 50),
-    name = "Parroquias por cantón", na.value = "grey85"
-  ) +
-  labs(title = "Ecuador | Cantones",
-       subtitle = "223 cantones y dos zonas en estudio · número de parroquias",
-       caption = "Escala logarítmica · límites provinciales resaltados") +
-  tema +
-  theme(legend.position = "right",
-        plot.title = element_text(hjust = 0, face = "bold", size = 17),
-        plot.subtitle = element_text(hjust = 0, size = 10),
-        plot.caption = element_text(size = 8, color = "grey45"))
-
-print(p_cantones)
-# ggsave("mapa_cantones.png", p_cantones, width = 10.5, height = 8, dpi = 200)
-```
+<img src="https://raw.githubusercontent.com/f-slg/geoecu/d12b1103470ae589b0e88875ffd2c43d50f99473/man/figures/README-densidad.png" width="100%" alt="Habitantes por kilómetro cuadrado en los tres niveles administrativos" />
 
 </details>
 
-### 3. Parroquias: mapa nacional y detalle de Puyango
-
-Combina dos vistas: clasificación de **1048 parroquias** y tres zonas en estudio, y detalle de **Puyango (Loja)** con sus nombres parroquiales en resolución alta.
-
-<img src="man/figures/README-parroquias.png" width="100%" alt="Mapa nacional de parroquias según tipo y acercamiento de Puyango Loja con etiquetas parroquiales" />
-
 <details>
-<summary><strong>Ver y copiar el código R exacto de esta figura</strong></summary>
+<summary><strong>Localidades, calles y usos del suelo</strong></summary>
 
-```r
-library(geoecu)
-library(ggplot2)
-library(patchwork)
+<img src="https://raw.githubusercontent.com/f-slg/geoecu/d12b1103470ae589b0e88875ffd2c43d50f99473/man/figures/README-referencias.png" width="100%" alt="Localidades del Ecuador continental y detalle cantonal" />
 
-azul   <- "#0F2233"
-dorado <- "#F2B705"
+<img src="https://raw.githubusercontent.com/f-slg/geoecu/d12b1103470ae589b0e88875ffd2c43d50f99473/man/figures/README-osm-loja.png" width="100%" alt="Hidrografía, edificios, puntos de interés y vías de Loja según OpenStreetMap" />
 
-tema <- theme_void(base_size = 12) +
-  theme(plot.title = element_text(face = "bold", size = 13, color = azul,
-                                  hjust = 0.5, margin = margin(t = 3, b = 7, l = 4, r = 4)),
-        plot.subtitle = element_text(size = 9.5, color = "grey40",
-                                     hjust = 0.5, margin = margin(b = 5, l = 4, r = 4)),
-        legend.position = "bottom",
-        legend.title = element_text(size = 9, color = "grey30"),
-        legend.text = element_text(size = 8.5, color = "grey30"),
-        plot.title.position = "plot",
-        plot.margin = margin(t = 18, r = 20, b = 18, l = 22, unit = "pt"),
-        plot.background = element_rect(fill = "white", color = NA))
-
-marco <- function(capa) {
-  geom_sf(data = marco_galapagos(capa), fill = NA, color = "grey78",
-          linewidth = 0.3)
-}
-
-prov <- reubicar_galapagos(read_provincias(crs = 32717))
-parr <- reubicar_galapagos(read_parroquias(crs = 32717))
-
-p_parroquias <- ggplot() +
-  geom_sf(data = parr, aes(fill = tipo), color = "white", linewidth = 0.04) +
-  geom_sf(data = prov, fill = NA, color = azul, linewidth = 0.3) +
-  marco(prov) +
-  scale_fill_manual(values = c("cabecera cantonal" = "#C2410C",
-                               "parroquia rural" = "#F6E7C8",
-                               "zona en estudio" = "grey80"),
-                    name = "Tipo de unidad") +
-  labs(title = "Ecuador | Parroquias",
-       subtitle = "1048 parroquias y tres zonas en estudio") +
-  tema +
-  theme(plot.title = element_text(hjust = 0, face = "bold", size = 14),
-        plot.subtitle = element_text(hjust = 0, size = 9))
-
-puyango <- read_parroquias(provincia = "Loja", canton = "Puyango",
-                           resolucion = "alta", crs = 32717)
-p_detalle <- ggplot(puyango) +
-  geom_sf(aes(fill = tipo), color = azul, linewidth = 0.55) +
-  geom_sf_text(aes(label = parroquia), color = azul,
-               size = 2.6, fontface = "bold", check_overlap = TRUE) +
-  scale_fill_manual(values = c("cabecera cantonal" = "#C2410C",
-                               "parroquia rural" = "#F6E7C8"),
-                    name = "Tipo de unidad") +
-  labs(title = "Detalle | Puyango (Loja)",
-       subtitle = "Límites y nombres parroquiales · alta resolución") +
-  tema +
-  theme(plot.title = element_text(hjust = 0, face = "bold", size = 14),
-        plot.subtitle = element_text(hjust = 0, size = 9))
-
-panel_parroquial <- (p_parroquias | p_detalle) +
-  plot_layout(widths = c(1.55, 1), guides = "collect") &
-  theme(legend.position = "bottom")
-
-print(panel_parroquial)
-# ggsave("mapa_parroquias.png", panel_parroquial, width = 15, height = 7.6, dpi = 200)
-```
+<img src="https://raw.githubusercontent.com/f-slg/geoecu/d12b1103470ae589b0e88875ffd2c43d50f99473/man/figures/README-cobertura-suelo.png" width="100%" alt="Cobertura de la cuenca H0371 según WorldCover y las clases históricas del MAE" />
 
 </details>
 
-### 4. Galápagos: mapa nacional con recuadro
-
-El recuadro muestra **Galápagos reubicado**, superpuesto a un mapa de cantones coloreados por número de parroquias. Es una composición **solo para visualización**, no para cálculos de área o distancias.
-
-<img src="man/figures/README-nacional.png" width="100%" alt="Mapa temático cantonal por número de parroquias y Galápagos reubicado" />
-
 <details>
-<summary><strong>Ver y copiar el código R exacto de esta figura</strong></summary>
+<summary><strong>Clima, precipitación y caudal en H0371</strong></summary>
 
-```r
-library(geoecu)
-library(ggplot2)
+<img src="https://raw.githubusercontent.com/f-slg/geoecu/d12b1103470ae589b0e88875ffd2c43d50f99473/man/figures/README-clima.png" width="100%" alt="Temperatura y humedad mensuales y lluvia diaria estimada por CHIRPS" />
 
-azul   <- "#0F2233"
-dorado <- "#F2B705"
+<img src="https://raw.githubusercontent.com/f-slg/geoecu/d12b1103470ae589b0e88875ffd2c43d50f99473/man/figures/README-h0371-eventos.png" width="100%" alt="Nivel máximo horario disponible por día y lluvia estimada en dos episodios de 2026" />
 
-tema <- theme_void(base_size = 12) +
-  theme(plot.title = element_text(face = "bold", size = 13, color = azul,
-                                  hjust = 0.5, margin = margin(t = 3, b = 7, l = 4, r = 4)),
-        plot.subtitle = element_text(size = 9.5, color = "grey40",
-                                     hjust = 0.5, margin = margin(b = 5, l = 4, r = 4)),
-        legend.position = "bottom",
-        legend.title = element_text(size = 9, color = "grey30"),
-        legend.text = element_text(size = 8.5, color = "grey30"),
-        plot.title.position = "plot",
-        plot.margin = margin(t = 18, r = 20, b = 18, l = 22, unit = "pt"),
-        plot.background = element_rect(fill = "white", color = NA))
-
-marco <- function(capa) {
-  geom_sf(data = marco_galapagos(capa), fill = NA, color = "grey78",
-          linewidth = 0.3)
-}
-
-n_parr <- as.data.frame(table(dpa_canton = dpa$dpa_canton), stringsAsFactors = FALSE)
-names(n_parr)[2] <- "parroquias"
-mapa <- geoecu_unir(n_parr, "dpa_canton", "canton", crs = 32717) |>
-  reubicar_galapagos()
-prov <- reubicar_galapagos(read_provincias(crs = 32717))
-
-g_nac <- ggplot() +
-  geom_sf(data = mapa, aes(fill = parroquias), color = "white", linewidth = 0.12) +
-  geom_sf(data = prov, fill = NA, color = azul, linewidth = 0.3) +
-  marco(prov) +
-  scale_fill_gradientn(colours = c("#FFF4D2", "#F2C14E", "#D9822B", "#8C3B12"),
-                       trans = "log10", breaks = c(2, 5, 10, 25, 60),
-                       name = "Parroquias") +
-  labs(title = "Número de parroquias por cantón",
-       subtitle = "geoecu_unir() + reubicar_galapagos()") +
-  tema + theme(legend.position = "right",
-               plot.title = element_text(hjust = 0),
-               plot.subtitle = element_text(hjust = 0, family = "mono"))
-
-print(g_nac)
-# ggsave("mapa_nacional.png", g_nac, width = 9.5, height = 7.5, dpi = 200)
-```
+<img src="https://raw.githubusercontent.com/f-slg/geoecu/d12b1103470ae589b0e88875ffd2c43d50f99473/man/figures/README-h0371-simulacion.png" width="100%" alt="Caudal observado y dos simulaciones para 2016 con distintos supuestos de lluvia" />
 
 </details>
 
-### 5. Loja: límites cantonales y parroquiales
-
-Ejemplo de detalle con los **16 cantones y 94 parroquias de Loja**, límites cantonales resaltados y nombres de cantón. Se utilizan las capas de alta resolución.
-
-<img src="man/figures/README-loja.png" width="100%" alt="Mapa de Loja con 16 cantones y 94 parroquias etiquetadas por cantón" />
-
 <details>
-<summary><strong>Ver y copiar el código R exacto de esta figura</strong></summary>
+<summary><strong>Susceptibilidad a inundaciones y accesos a servicios de salud</strong></summary>
 
-```r
-library(geoecu)
-library(ggplot2)
+<img src="https://raw.githubusercontent.com/f-slg/geoecu/d12b1103470ae589b0e88875ffd2c43d50f99473/man/figures/README-susceptibilidad.png" width="100%" alt="Proporción de la superficie de cada provincia en la categoría de susceptibilidad alta del MAG" />
 
-azul   <- "#0F2233"
-dorado <- "#F2B705"
-
-tema <- theme_void(base_size = 12) +
-  theme(plot.title = element_text(face = "bold", size = 13, color = azul,
-                                  hjust = 0.5, margin = margin(t = 3, b = 7, l = 4, r = 4)),
-        plot.subtitle = element_text(size = 9.5, color = "grey40",
-                                     hjust = 0.5, margin = margin(b = 5, l = 4, r = 4)),
-        legend.position = "bottom",
-        legend.title = element_text(size = 9, color = "grey30"),
-        legend.text = element_text(size = 8.5, color = "grey30"),
-        plot.title.position = "plot",
-        plot.margin = margin(t = 18, r = 20, b = 18, l = 22, unit = "pt"),
-        plot.background = element_rect(fill = "white", color = NA))
-
-marco <- function(capa) {
-  geom_sf(data = marco_galapagos(capa), fill = NA, color = "grey78",
-          linewidth = 0.3)
-}
-
-loja_p <- read_parroquias(provincia = "Loja", resolucion = "alta", crs = 32717)
-loja_c <- read_cantones(provincia = "Loja", resolucion = "alta", crs = 32717)
-
-loja_p$canton <- factor(loja_p$canton)
-g_loja <- ggplot() +
-  geom_sf(data = loja_p, aes(fill = canton), color = "white", linewidth = 0.2) +
-  geom_sf(data = loja_c, fill = NA, color = azul, linewidth = 0.5) +
-  geom_sf_label(data = loja_c, aes(label = canton), size = 2.3, color = azul,
-                fontface = "bold", fill = scales::alpha("white", 0.8),
-                linewidth = 0, label.padding = unit(0.12, "lines")) +
-  scale_fill_manual(values = grDevices::hcl.colors(16, "Set 3"), guide = "none") +
-  labs(title = sprintf("Provincia de Loja: %d cantones y %d parroquias",
-                       nrow(loja_c), nrow(loja_p)),
-       subtitle = "read_parroquias(provincia = \"Loja\", resolucion = \"alta\")") +
-  tema + theme(plot.title = element_text(hjust = 0),
-               plot.subtitle = element_text(hjust = 0, family = "mono"),
-               plot.margin = margin(t = 18, r = 20, b = 18, l = 22, unit = "pt"))
-
-print(g_loja)
-# ggsave("mapa_loja.png", g_loja, width = 8, height = 8, dpi = 200)
-```
+<img src="https://raw.githubusercontent.com/f-slg/geoecu/d12b1103470ae589b0e88875ffd2c43d50f99473/man/figures/README-h0371-exposicion.png" width="100%" alt="Establecimientos de salud y vía E491 en la cuenca H0371, con detalle de Montalvo" />
 
 </details>
-
-### 6. Densidad poblacional: provincias, cantones y parroquias
-
-Combina `area_km2` de geoecu con la **población 2026 del INEC**, disponible en el paquete hermano [pobecu](https://f-slg.github.io/pobecu/), para obtener **habitantes por km²** en los tres niveles con una **escala logarítmica común**. La población usa las divisiones del Censo 2022, así que las unidades creadas después se suman a aquella de la que se separaron: los cantones Borbón y Sevilla Don Bosco, y las parroquias Sosote, Shuar Pastaza, Juan Montalvo, La Magdalena, La Primavera y Miss Ecuador. Las cifras parroquiales son una estimación de pobecu, no oficial.
-
-<img src="man/figures/README-densidad.png" width="100%" alt="Tres mapas de Ecuador con la densidad poblacional en habitantes por kilómetro cuadrado por provincia, cantón y parroquia, con una escala común y Galápagos en recuadro" />
-
-<details>
-<summary><strong>Ver y copiar el código R exacto de esta figura</strong></summary>
-
-```r
-# install.packages("pobecu")
-library(geoecu)
-library(ggplot2)
-library(patchwork)
-
-azul   <- "#0F2233"
-dorado <- "#F2B705"
-
-tema <- theme_void(base_size = 12) +
-  theme(plot.title = element_text(face = "bold", size = 13, color = azul,
-                                  hjust = 0.5, margin = margin(t = 3, b = 7, l = 4, r = 4)),
-        plot.subtitle = element_text(size = 9.5, color = "grey40",
-                                     hjust = 0.5, margin = margin(b = 5, l = 4, r = 4)),
-        legend.position = "bottom",
-        legend.title = element_text(size = 9, color = "grey30"),
-        legend.text = element_text(size = 8.5, color = "grey30"),
-        plot.title.position = "plot",
-        plot.margin = margin(t = 18, r = 20, b = 18, l = 22, unit = "pt"),
-        plot.background = element_rect(fill = "white", color = NA))
-
-marco <- function(capa) {
-  geom_sf(data = marco_galapagos(capa), fill = NA, color = "grey78",
-          linewidth = 0.3)
-}
-
-anio <- 2026
-prov <- reubicar_galapagos(read_provincias(crs = 32717))
-cant <- reubicar_galapagos(read_cantones(crs = 32717))
-parr <- reubicar_galapagos(read_parroquias(crs = 32717))
-
-# Habitantes por km². `grupo` es el código de la unidad en la población del
-# INEC (pobecu): las unidades creadas después se suman a la de origen.
-densidad <- function(capa, grupo, pob) {
-  area <- tapply(capa$area_km2, grupo, sum)
-  hab <- pob$poblacion[match(names(area), pob$codigo)]
-  unname((hab / area)[grupo])
-}
-
-pob_prov <- pobecu::poblacion(nivel = "provincia", anio = anio)
-pob_prov$codigo <- pob_prov$dpa_provin
-prov$densidad <- densidad(prov, prov$dpa_provin, pob_prov)
-
-# Borbón (0809) y Sevilla Don Bosco (1413) se separaron de Eloy Alfaro y Morona
-pob_cant <- pobecu::poblacion(nivel = "canton", anio = anio)
-pob_cant$codigo <- pob_cant$dpa_canton
-grupo_cant <- c("0809" = "0802", "1413" = "1401")
-cant$densidad <- densidad(
-  cant, ifelse(cant$dpa_canton %in% names(grupo_cant),
-               grupo_cant[cant$dpa_canton], cant$dpa_canton), pob_cant)
-
-# Parroquias (estimación de pobecu, no oficial): los códigos del Censo 2022
-# que cambiaron se actualizan, y las parroquias creadas después se suman a
-# la parroquia de la que se separaron.
-pob_parr <- pobecu::poblacion(nivel = "parroquia", anio = anio)
-pob_parr$codigo <- pob_parr$dpa_parroq
-anterior <- !pob_parr$codigo %in% parr$dpa_parroq
-pob_parr$codigo[anterior] <- actualizar_codigo(pob_parr$codigo[anterior])
-grupo_parr <- c("131251" = "131250",   # Sosote -> Rocafuerte
-                "160167" = "160162",   # Shuar Pastaza -> Simón Bolívar
-                "170257" = "170250",   # Juan Montalvo -> Cayambe
-                "210456" = "210450",   # La Magdalena -> Shushufindi
-                "210457" = "210450",   # La Primavera -> Shushufindi
-                "210458" = "210450")   # Miss Ecuador -> Shushufindi
-parr$densidad <- densidad(
-  parr, ifelse(parr$dpa_parroq %in% names(grupo_parr),
-               grupo_parr[parr$dpa_parroq], parr$dpa_parroq), pob_parr)
-
-# Una sola escala para comparar los tres niveles
-limites <- range(c(prov$densidad, cant$densidad, parr$densidad), na.rm = TRUE)
-escala <- scale_fill_gradientn(
-  colours = c("#FFF4D2", "#F2C14E", "#D9822B", "#8C3B12"),
-  trans = "log10", limits = limites,
-  breaks = c(0.1, 1, 10, 100, 1000),
-  labels = c("0,1", "1", "10", "100", "1.000"),
-  name = "Habitantes por km²", na.value = "grey85"
-)
-
-mapa_densidad <- function(capa, titulo, borde) {
-  ggplot() +
-    geom_sf(data = capa, aes(fill = densidad), color = "white",
-            linewidth = borde) +
-    geom_sf(data = prov, fill = NA, color = azul, linewidth = 0.3) +
-    marco(prov) +
-    escala +
-    labs(title = titulo) +
-    tema +
-    theme(plot.margin = margin(t = 6, r = 6, b = 6, l = 6, unit = "pt"))
-}
-
-panel_densidad <- (mapa_densidad(prov, "Provincias", 0.15) |
-                     mapa_densidad(cant, "Cantones", 0.08) |
-                     mapa_densidad(parr, "Parroquias", 0.03)) +
-  plot_layout(guides = "collect") +
-  plot_annotation(
-    title = "Ecuador | Densidad poblacional",
-    subtitle = sprintf("Población %d (INEC, vía pobecu) / area_km2 de geoecu", anio),
-    caption = paste("Escala logarítmica común · parroquias: estimación de pobecu, no oficial",
-                    "· gris: zonas en estudio, sin población asignada"),
-    theme = theme(plot.title = element_text(face = "bold", size = 17, color = azul),
-                  plot.subtitle = element_text(size = 10, color = "grey40"),
-                  plot.caption = element_text(size = 8, color = "grey45"),
-                  plot.margin = margin(t = 18, r = 20, b = 12, l = 22, unit = "pt"),
-                  plot.background = element_rect(fill = "white", color = NA))
-  ) &
-  theme(legend.position = "bottom",
-        legend.title.position = "top", legend.title = element_text(hjust = 0.5),
-        legend.key.width = unit(2.2, "cm"), legend.key.height = unit(0.3, "cm"))
-
-print(panel_densidad)
-# ggsave("mapa_densidad.png", panel_densidad, width = 15, height = 6.2, dpi = 200)
-```
-
-</details>
-
-> **Nota:** `reubicar_galapagos()` altera las coordenadas únicamente para mapas con recuadro. Para mediciones espaciales utiliza las capas originales sin reubicar.
-
-**[Consulta la guía de uso](https://f-slg.github.io/geoecu/articles/guia.html)** · **[Galería web](https://f-slg.github.io/geoecu/articles/galeria.html)** · **[Generador original de figuras](https://github.com/f-slg/geoecu/blob/main/data-raw/03_figuras_readme.R)**
-
 
 ## Datos
 
-| | |
-|---|---|
-| **Fuente** | [Organización Territorial del Estado](https://www.datosabiertos.gob.ec/dataset/organizacion-territorial-parroquial), Comité Nacional de Límites Internos (CONALI), Ministerio de Gobierno del Ecuador. Versión del 17 de julio de 2026. Datos abiertos, licencia CC BY. |
-| **Figuras** | Las imágenes de este README se generan con [`data-raw/03_figuras_readme.R`](https://github.com/f-slg/geoecu/blob/main/data-raw/03_figuras_readme.R) a partir de los datos del paquete. |
-| **Procesamiento** | Cantones y provincias construidos disolviendo las parroquias por código DPA; se excluye un polígono sin código ("ISLA"); simplificación topológica con [mapshaper](https://github.com/mbloch/mapshaper) (10 m en alta, 250 m en baja); reproyección a WGS84. Scripts en [`data-raw/`](https://github.com/f-slg/geoecu/tree/main/data-raw). |
-| **Cobertura** | 24 provincias, 223 cantones y 1048 parroquias (223 cabeceras cantonales y 825 rurales), más 3 zonas en estudio. |
-| **Sistema de coordenadas** | WGS84 (EPSG:4326) por defecto. |
+Los límites provienen de la Organización Territorial del Estado de CONALI,
+edición del **17 de julio de 2026**. La cobertura incluye **24 provincias, 223
+cantones y 1.048 unidades parroquiales**, además de las zonas en estudio. Las
+parroquias urbanas forman parte de su cabecera cantonal. Los tres niveles
+encajan entre sí.
 
-Las parroquias urbanas forman parte de su cabecera cantonal. Las
-circunscripciones creadas después de la versión de origen no aparecen hasta la
-siguiente actualización de datos.
+`reubicar_galapagos()` prepara un recuadro cartográfico. Usa las geometrías
+originales para medir superficies, distancias e intersecciones.
+[Fuente CONALI](https://www.datosabiertos.gob.ec/dataset/organizacion-territorial-parroquial) ·
+[Preparación de los datos](https://f-slg.github.io/geoecu/articles/datos.html)
 
 ## Cómo citar
 
-Si usas geoecu en un informe, tablero, tesis o artículo, cítalo. El DOI
-apunta siempre a la versión vigente en CRAN; indica la versión que usaste
-(`packageVersion("geoecu")`).
-
-> Salas Guerrero, R. F. (2026). *geoecu: Maps of the Provinces, Cantons and
-> Parishes of Ecuador (Mapas de Provincias, Cantones y Parroquias del
-> Ecuador)*. R package version 0.4.2.
-> <https://doi.org/10.32614/CRAN.package.geoecu>
-
-En BibTeX:
-
-```bibtex
-@Manual{geoecu,
-  title  = {geoecu: Maps of the Provinces, Cantons and Parishes of Ecuador
-            (Mapas de Provincias, Cantones y Parroquias del Ecuador)},
-  author = {Ronald Fabricio {Salas Guerrero}},
-  year   = {2026},
-  note   = {R package version 0.4.2},
-  doi    = {10.32614/CRAN.package.geoecu},
-  url    = {https://CRAN.R-project.org/package=geoecu},
-}
-```
-
-Desde R, `citation("geoecu")` devuelve la misma referencia, y en GitHub el
-botón **Cite this repository** la ofrece en APA y BibTeX.
-
-Al usar los datos, cita también la fuente, como pide el CONALI:
-
-```
-Comité Nacional de Límites Internos (CONALI), Ministerio de Gobierno del
-Ecuador. Límites territoriales de la Organización Territorial del Estado
-interparroquiales, aprobados por el Directorio del CONALI en sesión ordinaria
-del 24 de marzo de 2022, 17 de enero de 2023 y 13 de marzo de 2026. Datos
-abiertos, licencia CC BY.
-```
+Usa `citation("geoecu")` e indica la versión que usaste con
+`packageVersion("geoecu")`. Atribuye también cada fuente cartográfica.
+[Referencia en CRAN](https://doi.org/10.32614/CRAN.package.geoecu) ·
+[Referencia y atribución en BibTeX](https://github.com/f-slg/geoecu/blob/main/EJEMPLOS.md#cómo-citar)
 
 ## Contribuir
 
-Las preguntas de uso van en [Discussions](https://github.com/f-slg/geoecu/discussions/categories/q-a),
-y los errores y propuestas en [issues](https://github.com/f-slg/geoecu/issues/new/choose).
-Consulta la [guía de contribución](https://github.com/f-slg/geoecu/blob/main/.github/CONTRIBUTING.md).
-Este proyecto sigue un [código de conducta](https://github.com/f-slg/geoecu/blob/main/.github/CODE_OF_CONDUCT.md):
-al participar, te comprometes a respetarlo.
+[Preguntas de uso](https://github.com/f-slg/geoecu/discussions/categories/q-a) ·
+[Errores y propuestas](https://github.com/f-slg/geoecu/issues/new/choose) ·
+[Guía de contribución](https://github.com/f-slg/geoecu/blob/main/.github/CONTRIBUTING.md) ·
+[Código de conducta](https://github.com/f-slg/geoecu/blob/main/.github/CODE_OF_CONDUCT.md)
 
 ## Licencia
 
-El código se distribuye bajo licencia [MIT](https://github.com/f-slg/geoecu/blob/main/LICENSE.md).
-Los datos son del CONALI, con licencia CC BY; ver
-[`inst/COPYRIGHTS`](https://github.com/f-slg/geoecu/blob/main/inst/COPYRIGHTS).
+El código usa la licencia MIT y los límites de CONALI se publican bajo CC BY.
+Las capas temáticas conservan las licencias de sus fuentes.
+[Licencia del paquete](https://github.com/f-slg/geoecu/blob/main/LICENSE.md) ·
+[Atribuciones y licencias de los datos](https://github.com/f-slg/geoecu/blob/main/inst/COPYRIGHTS)

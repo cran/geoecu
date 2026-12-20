@@ -1,3 +1,71 @@
+# geoecu 0.5.0
+
+Los gráficos exclusivos de la web y de las guías externas se conservan en
+GitHub y se excluyen del archivo fuente para R.
+
+- `geoecu_resumir_precipitacion()` calcula la precipitación media ponderada
+  por superficie e informa la fracción de la cuenca completa con datos.
+  Avisa si el ráster solo cubre parte de la cuenca o si faltan valores.
+- `geoecu_leer()` reconoce la fecha y el producto de los archivos locales
+  CHIRPS v3 sat con nombre original, comprueba la fecha del GeoTIFF cuando
+  está disponible y rechaza argumentos contradictorios. Si se desconoce
+  el producto local, el atributo `producto_chirps` queda en `NA`.
+
+- Se reparan las huellas inválidas de los edificios de OpenStreetMap
+  conservando sus atributos y las partes con superficie.
+- Los README ofrecen una introducción y ejemplos de inicio en español e
+  inglés. Las galerías con código reproducible se enlazan por separado.
+
+- Las descargas de NASA POWER se comprueban antes de sustituir el CSV
+  en caché. Se verifica la variable, los datos mensuales y que puedan
+  leerse como ráster.
+- El generador de figuras temáticas puede comprobar las huellas de sus
+  insumos locales. El registro incluye el corte de Geofabrik y el período
+  de NASA POWER. Se documenta la asignación DPA en el cruce del MSP.
+
+- Las páginas de ejemplos y la galería web incluyen diez figuras temáticas reproducibles
+  de hidrografía, OpenStreetMap, clima, cobertura del suelo, susceptibilidad,
+  exposición y análisis de crecidas. El artículo de datos enumera los insumos.
+  El generador permite elegir figuras y carpeta de salida desde R o Rscript.
+
+- El repositorio incorpora un flujo reproducible de exposición a inundaciones
+  con datos MAG, MSP, MIT y MAE. Genera tablas nacionales, por provincia,
+  cantón, parroquia y cuenca, y un GeoPackage con el detalle espacial.
+  El proyecto QGIS abre el resultado con leyendas y vistas guardadas.
+- Los README en español e inglés, la guía y el artículo de datos documentan
+  los nuevos usos, los requisitos de cada fuente y la cobertura del análisis.
+
+- Se incorpora la susceptibilidad a inundaciones del MAG de 2024 como
+  capa local. `geoecu_resumir_inundaciones()` calcula las superficies y
+  porcentajes por clase y código DPA.
+
+- `geoecu_leer("pais")` devuelve el límite terrestre de CONALI y
+  `geoecu_leer()` admite filtros por nombre o código de parroquia.
+- `geoecu_cruzar_cuencas()` mide cuánta superficie de cada cuenca queda en el
+  país, las provincias, los cantones y las parroquias.
+
+- Se agregan los inventarios de estaciones hidrológicas y meteorológicas
+  automáticas y convencionales del INAMHI (2017), y las unidades
+  hidrográficas de nivel 5 del MAE (noviembre de 2022).
+
+- El catálogo incorpora el límite de Natural Earth, los niveles ADM0–ADM2
+  de geoBoundaries, cuatro capas de OpenStreetMap y cobertura del suelo de
+  ESA WorldCover. Las capas usan el archivo local o una consulta bajo demanda.
+- Se incluyen lectores de climatología mensual de temperatura y humedad del
+  aire de NASA POWER y precipitación diaria CHIRPS v3 sat. Los rásteres
+  devuelven objetos `SpatRaster` y requieren `terra`.
+
+- `geoecu_capas()` informa cobertura, detalle espacial y política de
+  actualización. `geoecu_leer(recortar = TRUE)` corta las geometrías
+  temáticas en los límites CONALI, y `actualizar = TRUE` renueva las descargas
+  de fuentes dinámicas sin modificar los archivos del usuario.
+- geoBoundaries usa descargas con huellas verificadas de un commit fijo del
+  repositorio del proveedor.
+- Los filtros DPA se aplican al leer el GeoPackage. El generador de datos añade
+  índices por código de provincia y cantón.
+- `reubicar_galapagos()` acepta una referencia común para alinear capas
+  temáticas con límites administrativos.
+
 # geoecu 0.4.2
 
 ## Correcciones
